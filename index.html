@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Net worth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="aurora"></div>
+<main>
+  <header>
+    <div>
+      <p class="mode" id="mode">Demo data</p>
+      <h1>Net worth</h1>
+      <div class="hero" id="hero"></div>
+    </div>
+    <nav>
+      <button id="eye">Hide values</button>
+      <button id="snap" class="pri">Add snapshot</button>
+      <button id="acct">Add account</button>
+      <button id="goal">Set goal</button>
+      <button id="proj">Projection</button>
+      <button id="imp">Import CSV</button>
+      <button id="csv">Export CSV</button>
+      <input type="file" id="file" accept=".csv" hidden>
+      <button id="cfg">Connect</button>
+    </nav>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <article class="wide">
+      <h2>Opening and closing balance <span class="key"><i class="o"></i>Opening <i class="c"></i>Closing</span></h2>
+      <div class="cv tall"><canvas id="c1"></canvas></div>
+    </article>
+    <article>
+      <h2>Allocation</h2>
+      <div class="cv"><canvas id="c2"></canvas></div>
+    </article>
+    <article>
+      <h2>Change within each month</h2>
+      <div class="cv"><canvas id="c3"></canvas></div>
+    </article>
+    <article class="wide">
+      <h2>Account history <select id="hs" aria-label="Account"></select></h2>
+      <div class="cv"><canvas id="c4"></canvas></div>
+    </article>
+    <article class="wide">
+      <h2>Month by month</h2>
+      <div class="tbl" id="mt"></div>
+    </article>
+    <article class="wide">
+      <h2>Accounts</h2>
+      <div class="tbl" id="tbl"></div>
+    </article>
+  </section>
+</main>
+
+<dialog id="dlg"><form method="dialog"></form></dialog>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
