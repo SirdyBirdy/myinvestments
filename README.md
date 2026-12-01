@@ -40,3 +40,4 @@ The token is kept in your browser's localStorage. It never goes into this repo. 
 - Annualised return is XIRR. Enter "money added since previous snapshot" when you add a snapshot so savings are not counted as returns.
 - Account history shows one account over time. Month by month compares opening, closing and the previous closing.
 - Import CSV reads a file shaped like the export: `date`, then one column per account, optionally `Name|type` (types: bank, cash, equity, mf, debt, gold, property, crypto, liability). Unknown accounts are created, existing dates are overwritten. Commas inside account names are not supported.
+- Edit account (or click a row in the Accounts table) changes the name, type and status. Closed accounts drop out of the snapshot form and the table once their balance is zero. History is kept. Changing an account to or from Liability changes the net worth of every past snapshot.

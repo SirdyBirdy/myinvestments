@@ -90,7 +90,7 @@ function ask(title, fields) {
   return new Promise(res => {
     const d = $('#dlg'), f = $('#dlg form');
     f.innerHTML = `<h3>${title}</h3>` + fields.map(x => `<label>${x.l}${x.o
-      ? `<select name="${x.k}">${x.o.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`
+      ? `<select name="${x.k}">${x.o.map(([v, t]) => `<option value="${esc(v)}" ${v === x.v ? 'selected' : ''}>${t}</option>`).join('')}</select>`
       : `<input name="${x.k}" type="${x.t || 'text'}" value="${esc(x.v ?? '')}" ${x.t === 'number' ? 'step="any"' : ''} ${x.r === false ? '' : 'required'}>`}</label>`).join('')
       + '<div class="row"><button value="x" formnovalidate>Cancel</button><button value="ok" class="pri">Save</button></div>';
     d.onclose = () => res(d.returnValue === 'ok' ? Object.fromEntries(new FormData(f)) : null);
@@ -116,7 +116,7 @@ $('#snap').onclick = async () => {
   const last = sorted().pop();
   const r = await ask('Add snapshot', [{k:'date', l:'Date (first or last day of the month)', t:'date', v:new Date().toISOString().slice(0, 10)},
     {k:'flow', l:'Money added since previous snapshot (optional, used for returns)', t:'number', r:false, v:''},
-    ...S.data.accounts.map(a => ({k:'a_' + a.id, l:esc(a.name) + (a.type === 'liability' ? ' (owed)' : ''), t:'number', v:last ? last.v[a.id] ?? 0 : 0}))]);
+    ...S.data.accounts.filter(a => !a.closed).map(a => ({k:'a_' + a.id, l:esc(a.name) + (a.type === 'liability' ? ' (owed)' : ''), t:'number', v:last ? last.v[a.id] ?? 0 : 0}))]);
   if (!r) return;
   const v = {}; S.data.accounts.forEach(a => v[a.id] = +r['a_' + a.id] || 0);
   S.data.entries = S.data.entries.filter(e => e.date !== r.date); const en = {date: r.date, v}; if (r.flow !== '') en.flow = +r.flow; S.data.entries.push(en);
@@ -175,11 +175,11 @@ function render() {
   drawCharts(es, A, last, prev); drawTable(A, last, prev, nw); drawMonths();
 }
 function drawTable(A, last, prev, nw) {
-  const rows = A.map(a => ({a, v: last.v[a.id] || 0, p: prev ? prev.v[a.id] || 0 : 0})).sort((x, y) => y.v - x.v);
+  const rows = A.filter(a => !a.closed || last.v[a.id]).map(a => ({a, v: last.v[a.id] || 0, p: prev ? prev.v[a.id] || 0 : 0})).sort((x, y) => y.v - x.v);
   const tot = rows.filter(r => r.a.type !== 'liability').reduce((s, r) => s + r.v, 0) || 1;
   $('#tbl').innerHTML = `<table><tr><th>Account<th>Balance<th>Change<th>Share of assets</tr>${rows.map(({a, v, p}) => {
     const c = (v - p) * sign(a);
-    return `<tr><td>${esc(a.name)}<span class="tag">${TYPES[a.type]}</span><td class="sv">${a.type === 'liability' ? '-' : ''}${inr(v)}<td class="sv ${c >= 0 ? 'up' : 'dn'}">${prev ? short(c) : '-'}<td>${a.type === 'liability' ? '-' : `<span class="share" style="width:${v / tot * 90}px"></span><span class="sv">${(v / tot * 100).toFixed(1)}%</span>`}</tr>`;
+    return `<tr data-id="${esc(a.id)}" title="Click to edit"><td>${esc(a.name)}<span class="tag">${TYPES[a.type]}</span><td class="sv">${a.type === 'liability' ? '-' : ''}${inr(v)}<td class="sv ${c >= 0 ? 'up' : 'dn'}">${prev ? short(c) : '-'}<td>${a.type === 'liability' ? '-' : `<span class="share" style="width:${v / tot * 90}px"></span><span class="sv">${(v / tot * 100).toFixed(1)}%</span>`}</tr>`;
   }).join('')}</table>`;
 }
 function drawCharts(es, A, last) {
@@ -274,6 +274,21 @@ $('#file').onchange = async e => {
     S.data.entries = S.data.entries.filter(x => x.date !== r[0]); S.data.entries.push({date: r[0], v}); n++;
   });
   toast(`Imported ${n} snapshots`); render(); save();
+};
+async function editAcct(id) {
+  const a = S.data.accounts.find(x => x.id === id); if (!a) return;
+  const r = await ask('Edit account', [{k:'name', l:'Name', v:a.name}, {k:'type', l:'Type', o:Object.entries(TYPES), v:a.type},
+    {k:'closed', l:'Status', o:[['no', 'Open'], ['yes', 'Closed (left out of new snapshots)']], v:a.closed ? 'yes' : 'no'}]);
+  if (!r) return;
+  a.name = r.name.trim() || a.name; a.type = r.type;
+  if (r.closed === 'yes') a.closed = true; else delete a.closed;
+  render(); save();
+}
+$('#tbl').onclick = e => { const t = e.target.closest('tr[data-id]'); if (t) editAcct(t.dataset.id); };
+$('#edit').onclick = async () => {
+  if (!S.data.accounts.length) return toast('No accounts yet');
+  const r = await ask('Edit which account?', [{k:'id', l:'Account', o:S.data.accounts.map(a => [a.id, esc(a.name)])}]);
+  if (r) editAcct(r.id);
 };
 const _eye = $('#eye').onclick;
 $('#eye').onclick = () => { _eye(); Object.values(charts).forEach(c => c.canvas.style.filter = document.body.classList.contains('hide') ? 'blur(10px)' : ''); };
